@@ -1,0 +1,7 @@
+# ~/.config/battery-buddy/config
+# What the battery calls you. Empty = "صاحبي" (my friend).
+NAME="سارة"
+# Battery under /sys/class/power_supply. Empty = first BAT* found.
+BATTERY=""
+# Seconds between checks.
+INTERVAL=30

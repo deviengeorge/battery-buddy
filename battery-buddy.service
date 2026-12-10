@@ -1,0 +1,11 @@
+[Unit]
+Description=battery-buddy: funny low-battery popups
+PartOf=graphical-session.target
+After=graphical-session.target
+
+[Service]
+ExecStart=%h/.local/bin/battery-buddy
+Restart=on-failure
+
+[Install]
+WantedBy=graphical-session.target

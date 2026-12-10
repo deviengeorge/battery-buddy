@@ -1,0 +1,32 @@
+#!/usr/bin/env bash
+# battery-buddy: funny low-battery popups at 25, 20, 15, 10, 5 and 3%. Each fires once per discharge.
+# Settings: ~/.config/battery-buddy/config (NAME, BATTERY, INTERVAL). See config.example.
+set -u
+CONF="${XDG_CONFIG_HOME:-$HOME/.config}/battery-buddy/config"
+NAME="" BATTERY="" INTERVAL=30
+[ -f "$CONF" ] && . "$CONF"
+
+HERE="$(cd "$(dirname "$(readlink -f "$0")")" && pwd)"
+QML="$HERE/popup.qml"
+BAT="/sys/class/power_supply/${BATTERY:-$(basename "$(ls -d /sys/class/power_supply/BAT* 2>/dev/null | head -1)")}"
+[ -r "$BAT/capacity" ] || { echo "battery-buddy: no battery found (set BATTERY in $CONF)" >&2; exit 1; }
+
+# Preview a popup now: battery-buddy --test 15
+if [ "${1:-}" = --test ]; then
+  LEVEL="${2:-20}" BUDDY_NAME="$NAME" exec quickshell -p "$QML"
+fi
+
+fired=""
+while sleep "$INTERVAL"; do
+  cap=$(<"$BAT/capacity"); status=$(<"$BAT/status")
+  if [[ $status != Discharging ]]; then fired=""; continue; fi
+
+  for t in 3 5 10 15 20 25; do
+    (( cap <= t )) || continue
+    [[ $fired == *"[$t]"* ]] && break
+    fired+="[$t]"
+    pkill -f "quickshell -p $QML"   # replace an older popup still on screen
+    LEVEL=$t BUDDY_NAME="$NAME" quickshell -p "$QML" >/dev/null 2>&1 &
+    break
+  done
+done
